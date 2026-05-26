@@ -2,6 +2,7 @@ package org.example;
 
 import org.example.anotacoes.Componente;
 import org.example.anotacoes.MeuAutowired;
+import org.example.anotacoes.MeuPost;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -25,7 +26,7 @@ public class MeuApplicationContext {
             }
         }
         for (Class<?> classe : classesEncontradas)
-            for (var field : classe.getFields())
+            for (var field : classe.getDeclaredFields())
                 if (field.isAnnotationPresent(MeuAutowired.class)) {
                     if (container.get(field.getType()) == null)
                         throw new RuntimeException("Não foi possível injetar a dependência "
@@ -33,8 +34,19 @@ public class MeuApplicationContext {
 
                     field.setAccessible(true);
                     Object instancia = container.get(field.getType());
-                    field.set(classe, instancia);
+
+                    field.set(container.get(classe), instancia);
                 }
+
+
+        for (Object instancia : container.values()) {
+            for (var metodo : instancia.getClass().getDeclaredMethods()) {
+                if (metodo.isAnnotationPresent(MeuPost.class)) {
+                    metodo.setAccessible(true);
+                    metodo.invoke(instancia);
+                }
+            }
+        }
 
 
     }
