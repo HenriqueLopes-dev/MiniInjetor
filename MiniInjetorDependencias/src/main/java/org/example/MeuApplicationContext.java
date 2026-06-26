@@ -16,28 +16,31 @@ public class MeuApplicationContext {
     private final EscaneamentoDeClasses scanner = new EscaneamentoDeClasses();
 
     public MeuApplicationContext() throws NoSuchMethodException, InvocationTargetException, InstantiationException, IllegalAccessException {
-        //advisors.add(new BeanAdvisor(new ComponentAnnotationMatcher(), new InstantiationProcessor()));
-        List<Class<?>> classesEncontradas = scanner.escanear();
+        var classesEncontradas = scanner.escanear();
 
         for (Class<?> classe : classesEncontradas) {
             if (classe.isAnnotationPresent(Componente.class)) {
-                Object instacia = classe.getDeclaredConstructor().newInstance();
-                container.put(classe, instacia);
+                Object instancia = classe.getDeclaredConstructor().newInstance();
+                container.put(classe, instancia);
             }
         }
-        for (Class<?> classe : classesEncontradas)
-            for (var field : classe.getDeclaredFields())
+
+        for (Map.Entry<Class<?>, Object> entry : container.entrySet()) {
+            Class<?> classe = entry.getKey();
+            Object beanInstance = entry.getValue();
+
+            for (var field : classe.getDeclaredFields()) {
                 if (field.isAnnotationPresent(MeuAutowired.class)) {
-                    if (container.get(field.getType()) == null)
+                    Object dependencia = container.get(field.getType());
+                    if (dependencia == null)
                         throw new RuntimeException("Não foi possível injetar a dependência "
-                                + field.getType().getName() +  " no campo " + field.getName());
+                                + field.getType().getName() + " no campo " + field.getName());
 
                     field.setAccessible(true);
-                    Object instancia = container.get(field.getType());
-
-                    field.set(container.get(classe), instancia);
+                    field.set(beanInstance, dependencia);
                 }
-
+            }
+        }
 
         for (Object instancia : container.values()) {
             for (var metodo : instancia.getClass().getDeclaredMethods()) {
@@ -47,8 +50,6 @@ public class MeuApplicationContext {
                 }
             }
         }
-
-
     }
 
     public Object getBean(Class<?> classe) {
